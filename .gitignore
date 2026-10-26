@@ -4,3 +4,4 @@ tests/shots
 .env
 .env.local
 dist-test
+*.tsbuildinfo
