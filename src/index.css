@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+/* Tech Fortune Ghana brand tokens. The default Tailwind palette is removed, so only these six colours exist. */
+@theme {
+    --color-*: initial;
+    --color-navy: #1b2e5a;
+    --color-mint: #00c292;
+    --color-coral: #ff685a;
+    --color-gold: #f4c430;
+    --color-grey: #7a7a7a;
+    --color-white: #ffffff;
+    --color-transparent: transparent;
+    --color-current: currentColor;
+
+    --font-*: initial;
+    --font-brand: 'Baloo 2', 'Nunito', 'Quicksand', system-ui, sans-serif;
+
+    /* Baloo 2 scale: caption, body, subhead, title, headline, hero number */
+    --text-caption: 0.875rem;
+    --text-caption--line-height: 1.35;
+    --text-body: 1rem;
+    --text-body--line-height: 1.45;
+    --text-subhead: 1.125rem;
+    --text-subhead--line-height: 1.3;
+    --text-title: 1.375rem;
+    --text-title--line-height: 1.2;
+    --text-headline: 2rem;
+    --text-headline--line-height: 1.05;
+    --text-hero: 3rem;
+    --text-hero--line-height: 1;
+}
+
+:root {
+    --brand-navy: var(--color-navy);
+    --brand-mint: var(--color-mint);
+    --brand-coral: var(--color-coral);
+    --brand-gold: var(--color-gold);
+    --brand-grey: var(--color-grey);
+    --brand-white: var(--color-white);
+}
+
+html {
+    background: var(--brand-white);
+    color: var(--brand-navy);
+    font-family: var(--font-brand);
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+}
+
+:focus-visible {
+    outline: 3px solid var(--brand-mint);
+    outline-offset: 3px;
+}
+
+/* Ticket motif: perforated edge between a ticket's stub and body. The notches are cut with a mask so they show
+   whatever is behind the ticket, and the dashed line is drawn in the ticket's own text colour. */
+.ticket {
+    --notch: 12px;
+    mask:
+        radial-gradient(circle var(--notch) at 0 var(--tear), transparent 98%, #000) top left / 51% 100% no-repeat,
+        radial-gradient(circle var(--notch) at 100% var(--tear), transparent 98%, #000) top right / 51% 100% no-repeat;
+}
+
+.perforation {
+    border-top: 2px dashed currentColor;
+}
+
+@keyframes star-in {
+    0% { transform: scale(0) rotate(-40deg); opacity: 0; }
+    70% { transform: scale(1.15) rotate(8deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+@keyframes rise {
+    from { transform: translateY(12px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+.celebrate-star {
+    animation: star-in 700ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.celebrate-rise {
+    animation: rise 500ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .celebrate-star,
+    .celebrate-rise {
+        animation: none;
+    }
+}
