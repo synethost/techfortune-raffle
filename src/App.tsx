@@ -7,7 +7,7 @@ import { RaffleDetail } from './screens/RaffleDetail';
 
 export function App() {
     return (
-        <BrowserRouter>
+        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
             <Routes>
                 <Route path='/' element={<Home />} />
                 <Route path='/raffles/:id' element={<RaffleDetail />} />

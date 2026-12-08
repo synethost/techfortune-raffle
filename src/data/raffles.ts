@@ -12,7 +12,7 @@ export async function fetchRaffles(): Promise<Raffle[]> {
             throw new Error("Couldn't load draws. Check your connection and try again.");
         }
     }
-    const response = await fetch('/raffles.json', { headers: { Accept: 'application/json' } });
+    const response = await fetch(`${import.meta.env.BASE_URL}raffles.json`, { headers: { Accept: 'application/json' } });
     if (!response.ok) {
         throw new Error(`Couldn't load draws (${response.status}).`);
     }

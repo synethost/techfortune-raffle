@@ -89,3 +89,16 @@ Screenshots land in `tests/shots/`.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the production build and these screen tests on every push to `main`
 and every pull request; screenshots are uploaded only when a check fails.
+
+## Deploy (GitHub Pages)
+
+`.github/workflows/deploy.yml` publishes to GitHub Pages after CI passes on a push to `main` (only the commit CI tested),
+or when run by hand from the Actions tab. One-time setup:
+
+1. Settings → Pages → Source: **GitHub Actions**. (Pages on a private repo needs a paid GitHub plan.)
+2. The site is then at `https://synethost.github.io/techfortune-raffle/`; the workflow builds for that path.
+3. Own address: add the DNS record `raffle CNAME synethost.github.io.` at the domain's DNS (20i/StackDNS), then
+   Settings → Pages → Custom domain `raffle.techfortunegh.com` and Enforce HTTPS. Re-run Deploy: it picks up the
+   custom domain and builds for `/`.
+
+Deep links (`/raffles/<id>/buy`) work through `404.html`, a copy of `index.html`.
