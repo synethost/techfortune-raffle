@@ -1,0 +1,65 @@
+# Build and screen-test the raffle app on every push and pull request.
+# The screen tests stub the website's functions in the browser (/fn/...): nothing reaches the live website.
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    build-and-test:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        env:
+            # The website's public functions address (README "Data and payments"). Override with the repo variable
+            # FUNCTIONS_URL if the website moves.
+            VITE_FUNCTIONS_URL: ${{ vars.FUNCTIONS_URL || 'https://base44.app/api/apps/6897991a1e8dad449bf7309f/functions' }}
+        steps:
+            - uses: actions/checkout@v6
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - name: Install
+              run: npm ci
+
+            - name: Type-check and build (production)
+              run: npm run build
+
+            - name: Build the test copy (website functions stubbed at /fn)
+              run: npx vite build --outDir dist-test --emptyOutDir
+              env:
+                  VITE_FUNCTIONS_URL: http://127.0.0.1:5173/fn
+
+            - uses: actions/setup-python@v6
+              with:
+                  python-version: '3.12'
+
+            - name: Install Playwright (Chromium)
+              run: |
+                  python -m pip install --quiet playwright==1.48.0
+                  python -m playwright install --with-deps chromium
+
+            - name: Screen tests
+              run: python tests/with_server.py --server "python tests/spa_server.py dist-test 5173" --port 5173 -- python tests/screens.py
+
+            - name: Upload screenshots (failures only)
+              if: failure()
+              # The account's artifact storage is shared with other repos and may be full: never fail the run on it.
+              continue-on-error: true
+              uses: actions/upload-artifact@v6
+              with:
+                  name: screens
+                  path: tests/shots/
+                  retention-days: 7

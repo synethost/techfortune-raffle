@@ -86,3 +86,6 @@ docker run --rm --ipc=host -v "$PWD":/app -w /app mcr.microsoft.com/playwright/p
 ```
 
 Screenshots land in `tests/shots/`.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the production build and these screen tests on every push to `main`
+and every pull request; screenshots are uploaded only when a check fails.
