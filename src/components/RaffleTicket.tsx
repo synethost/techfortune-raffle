@@ -26,7 +26,7 @@ export function RaffleTicket({ raffle }: { raffle: Raffle }) {
                     <h2 className='text-title font-bold'>{raffle.prize}</h2>
                     <div className='mt-2 flex items-baseline justify-between gap-3'>
                         <p className='text-subhead font-bold'>{formatCedis(raffle.ticketPrice)} a ticket</p>
-                        <p className='text-subhead font-medium text-grey'>{state === 'drawn' || state === 'live' ? formatDrawDate(raffle.drawAt) : `${left} of ${raffle.ticketsTotal} left`}</p>
+                        <p className='text-subhead font-medium text-grey'>{state === 'drawn' || state === 'live' || left === null ? formatDrawDate(raffle.drawAt) : `${left} of ${raffle.ticketsTotal} left`}</p>
                     </div>
                 </div>
             </article>

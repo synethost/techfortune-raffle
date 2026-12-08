@@ -5,3 +5,4 @@ tests/shots
 .env.local
 dist-test
 *.tsbuildinfo
+__pycache__

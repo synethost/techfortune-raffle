@@ -14,7 +14,8 @@ export interface Raffle {
     imageUrl?: string;
     /** Ticket price in Ghana cedis. */
     ticketPrice: number;
-    ticketsTotal: number;
+    /** Ticket limit, or null when the draw publishes none (no "tickets left" figures are shown then). */
+    ticketsTotal: number | null;
     ticketsSold: number;
     /** ISO 8601 date-time of the draw. */
     drawAt: string;

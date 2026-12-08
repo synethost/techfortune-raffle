@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
+import { callFunction, FUNCTIONS_URL } from './api';
 import type { Raffle, RaffleState } from './types';
 
-// Raffles come from public/raffles.json (or VITE_RAFFLES_URL). The app ships with an empty list: real draws only.
-const RAFFLES_URL = import.meta.env.VITE_RAFFLES_URL || '/raffles.json';
-
+// Draws come from the website (raffleAppRaffles) when VITE_FUNCTIONS_URL is set, else from public/raffles.json,
+// which ships empty: real draws only.
 export async function fetchRaffles(): Promise<Raffle[]> {
-    const response = await fetch(RAFFLES_URL, { headers: { Accept: 'application/json' } });
+    if (FUNCTIONS_URL) {
+        try {
+            return await callFunction<Raffle[]>('raffleAppRaffles', {});
+        } catch {
+            throw new Error("Couldn't load draws. Check your connection and try again.");
+        }
+    }
+    const response = await fetch('/raffles.json', { headers: { Accept: 'application/json' } });
     if (!response.ok) {
         throw new Error(`Couldn't load draws (${response.status}).`);
     }
@@ -36,7 +43,9 @@ export function useRaffle(id: string | undefined): Loadable<Raffle | null> {
     return { status: 'ready', data: raffles.data.find((raffle) => raffle.id === id) ?? null };
 }
 
-export function ticketsLeft(raffle: Raffle): number {
+/** Tickets left, or null when the draw publishes no ticket limit (the website still enforces any cap). */
+export function ticketsLeft(raffle: Raffle): number | null {
+    if (raffle.ticketsTotal == null) return null;
     return Math.max(0, raffle.ticketsTotal - raffle.ticketsSold);
 }
 
@@ -44,7 +53,8 @@ export function raffleState(raffle: Raffle, now = Date.now()): RaffleState {
     if (raffle.winner) return 'drawn';
     if (Date.parse(raffle.drawAt) <= now) return 'live';
     const left = ticketsLeft(raffle);
+    if (left === null) return 'open';
     if (left === 0) return 'sold-out';
-    if (left <= Math.max(1, Math.ceil(raffle.ticketsTotal * 0.1))) return 'selling-fast';
+    if (left <= Math.max(1, Math.ceil((raffle.ticketsTotal ?? 0) * 0.1))) return 'selling-fast';
     return 'open';
 }

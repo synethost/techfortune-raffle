@@ -31,7 +31,7 @@ export function Purchase() {
 
 function PurchaseFlow({ raffle }: { raffle: Raffle }) {
     const left = ticketsLeft(raffle);
-    const maxQuantity = Math.min(left, MAX_PER_ORDER);
+    const maxQuantity = Math.min(left ?? MAX_PER_ORDER, MAX_PER_ORDER);
     const [step, setStep] = useState<Step>('quantity');
     const [quantity, setQuantity] = useState(1);
     const [name, setName] = useState('');
@@ -44,14 +44,17 @@ function PurchaseFlow({ raffle }: { raffle: Raffle }) {
 
     // While the mobile money prompt is open, check until it's paid or failed.
     useEffect(() => {
-        if (purchase?.status !== 'pending') return;
+        if (purchase?.status !== 'pending' || !purchase.id) return;
+        const payer = normaliseGhanaPhone(phone);
+        if (!payer) return;
         const timer = setInterval(() => {
-            getPurchase(purchase.id)
-                .then((next) => next.status !== 'pending' && setPurchase(next))
+            getPurchase(purchase.id, payer)
+                // Keep the prompt message (and charged amount) while it is still pending; take the final answer as is.
+                .then((next) => next.status !== 'pending' && setPurchase({ ...next, amount: next.amount ?? purchase.amount }))
                 .catch(() => undefined);
         }, POLL_MS);
         return () => clearInterval(timer);
-    }, [purchase]);
+    }, [purchase, phone]);
 
     if (purchase?.status === 'paid') return <Success raffle={raffle} purchase={purchase} quantity={quantity} />;
     if (state !== 'open' && state !== 'selling-fast') {
@@ -102,7 +105,7 @@ function PurchaseFlow({ raffle }: { raffle: Raffle }) {
                     <section>
                         <h1 className='text-title font-bold'>How many tickets?</h1>
                         <p className='mt-1 text-body font-medium text-grey'>
-                            {formatCedis(raffle.ticketPrice)} each. {left} left, up to {maxQuantity} per order.
+                            {formatCedis(raffle.ticketPrice)} each. {left !== null && `${left} left, `}up to {maxQuantity} per order.
                         </p>
                         <div className='mt-6 flex items-center justify-between gap-4'>
                             <Stepper label='One ticket fewer' disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
