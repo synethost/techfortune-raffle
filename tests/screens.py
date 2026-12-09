@@ -197,6 +197,39 @@ with sync_playwright() as p:
     page.goto(f'{BASE}/raffles/test-open/buy')  # back to the success flow's draw for the countdown below
     page.goto(f'{BASE}/raffles/test-open')
 
+    # 3h. Paystack fallback: the app remembers the order, the website sends the payer back to /PaymentSuccess.
+    page.unroute(FN + 'initiatePayment')
+    page.unroute(FN + 'raffleAppPurchaseStatus')
+    page.route(FN + 'initiatePayment', lambda route: route.fulfill(json={'success': True, 'payment_id': 'p2', 'provider': 'paystack', 'amount': 10, 'paymentUrl': f'{BASE}/PaymentSuccess?payment_id=p2'}))
+    returned = {'n': 0, 'bodies': []}
+
+    def status_return(route):
+        returned['n'] += 1
+        returned['bodies'].append(json.loads(route.request.post_data))
+        return route.fulfill(json={'id': 'p2', 'status': 'paid', 'tickets': TICKETS[:1], 'amount': 10} if returned['n'] > 1 else {'id': 'p2', 'status': 'pending', 'amount': 10})
+
+    page.route(FN + 'raffleAppPurchaseStatus', status_return)
+    page.goto(f'{BASE}/raffles/test-open/buy')
+    page.get_by_role('button', name='Continue with 1 ticket').click()
+    page.get_by_label('Full name').fill('Ama Test')
+    page.get_by_label('Mobile money number').fill('0241234567')
+    page.get_by_role('button', name='Continue to payment').click()
+    page.get_by_role('button', name='Pay GH₵10').click()
+    page.wait_for_url('**/PaymentSuccess?payment_id=p2')
+    page.get_by_text("You're in!").wait_for(timeout=15000)
+    common(page, '3h-paystack-return')
+    check('return: checks the payment with the saved phone', all(b == {'payment_id': 'p2', 'phone': '0241234567'} for b in returned['bodies']) and returned['bodies'], str(returned['bodies']))
+    check('return: ticket number shown', page.get_by_text(TICKETS[0]).is_visible())
+    check('return: saved order cleared once paid', page.evaluate("localStorage.getItem('tf-pending-purchase')") is None)
+
+    # 3i. Return page for an order this device doesn't know: no lookup, SMS message.
+    returned['n'] = 0
+    returned['bodies'].clear()
+    page.goto(f'{BASE}/PaymentSuccess?payment_id=unknown')
+    common(page, '3i-return-unknown')
+    check('return unknown: thanks + SMS message', page.get_by_text('Thanks for paying').is_visible() and page.get_by_text('by SMS').is_visible())
+    check('return unknown: no status lookup', not returned['bodies'], str(returned['bodies']))
+
     # 4a. Countdown
     page.goto(f'{BASE}/raffles/test-open/draw')
     common(page, '4a-countdown')

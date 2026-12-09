@@ -41,11 +41,15 @@ export async function startPurchase(purchase: PurchaseRequest): Promise<Purchase
         playerName: purchase.name,
         phoneNumber: purchase.phone,
         purchaseType: 'raffle',
-        frontendOrigin: window.location.origin,
+        // The website sends payers who leave for a payment page back to `${frontendOrigin}/PaymentSuccess?payment_id=…`,
+        // so give it the app's full address (on GitHub Pages that includes the /techfortune-raffle base path).
+        frontendOrigin: appAddress(),
     });
 
     if (result.paymentUrl) {
         // MojoPay couldn't start the prompt and the website fell back to Paystack's payment page, as its own Buy button does.
+        // Remember the order on this device so the PaymentSuccess page can check it when the payer comes back.
+        if (result.payment_id) rememberPurchase({ paymentId: result.payment_id, raffleId: purchase.raffleId, quantity: purchase.quantity, phone: purchase.phone });
         window.location.assign(result.paymentUrl);
         return { id: result.payment_id ?? '', status: 'pending', message: 'Opening the payment page…' };
     }
@@ -66,4 +70,45 @@ export async function startPurchase(purchase: PurchaseRequest): Promise<Purchase
 export function getPurchase(id: string, phone: string): Promise<Purchase> {
     if (!FUNCTIONS_URL) return Promise.reject(new Error(NOT_ON));
     return callFunction<Purchase>('raffleAppPurchaseStatus', { payment_id: id, phone });
+}
+
+/** The app's own address: origin plus the base path it is served under, without a trailing slash. */
+export function appAddress(): string {
+    return window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, '');
+}
+
+/** An order the payer left the app to pay for (Paystack page), kept on their device until it is settled. */
+export interface PendingPurchase {
+    paymentId: string;
+    raffleId: string;
+    quantity: number;
+    /** 0XXXXXXXXX, needed to look the payment up. */
+    phone: string;
+}
+
+const PENDING_KEY = 'tf-pending-purchase';
+
+function rememberPurchase(pending: PendingPurchase) {
+    try {
+        localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+    } catch {
+        // Private mode or storage full: the return page then says the tickets come by SMS.
+    }
+}
+
+export function pendingPurchase(paymentId: string): PendingPurchase | null {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null') as PendingPurchase | null;
+        return saved && saved.paymentId === paymentId ? saved : null;
+    } catch {
+        return null;
+    }
+}
+
+export function forgetPurchase() {
+    try {
+        localStorage.removeItem(PENDING_KEY);
+    } catch {
+        // Nothing to clean up.
+    }
 }

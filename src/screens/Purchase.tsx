@@ -218,7 +218,7 @@ function Stepper({ label, disabled, onClick, children }: { label: string; disabl
 }
 
 // Success is Mint, never Coral. Deep Blue text on Mint (5.8:1); white on Mint would be 2.3:1.
-function Success({ raffle, purchase, quantity }: { raffle: Raffle; purchase: PurchaseResult; quantity: number }) {
+export function Success({ raffle, purchase, quantity }: { raffle: Raffle; purchase: PurchaseResult; quantity: number }) {
     return (
         <>
             <AppHeader />
