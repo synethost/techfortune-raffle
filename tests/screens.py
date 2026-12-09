@@ -172,7 +172,13 @@ with sync_playwright() as p:
     check('no cap: no tickets-left figure', page.get_by_text('Tickets left').count() == 0 and page.get_by_text('of tickets sold').count() == 0)
     page.get_by_role('link', name='Buy tickets').click()
     page.wait_for_url('**/buy')
-    check('no cap: quantity copy without a count', page.get_by_text('GH₵5 each. up to 20 per order.').is_visible())
+    # The buy screen shows only its header until the draw list has loaded: wait for the copy instead of checking at once.
+    copy = page.get_by_text('GH₵5 each. up to 20 per order.')
+    try:
+        copy.wait_for(timeout=5000)
+    except Exception:
+        pass
+    check('no cap: quantity copy without a count', copy.is_visible())
 
     # 3f. The website refuses (e.g. the cap was reached meanwhile): its message is shown, no prompt.
     pay['mode'] = 'refuse'
